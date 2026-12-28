@@ -186,23 +186,31 @@ def generate_true_wedge_drawer():
     hopper = hollow_body + rails
 
     # -------------------------------------------------------------------------
-    # 4. TILTED OEM FACEPLATE & RIBBED FINGER PULL
+    # 4. TILTED OEM ASYMMETRIC FACEPLATE & RIBBED FINGER PULL
     # -------------------------------------------------------------------------
-    FACE_W = 90.5
+    # Calibrated from OEM GM Part # 15698461 photogrammetry:
+    # The faceplate is NOT centered on the drawer body/rails!
+    # The dash bezel opening is offset towards the passenger side (+X) by 5.15mm:
+    # - Left wing (driver side): 10.35mm overhang beyond rail
+    # - Right wing (passenger side): 20.65mm overhang beyond rail (2x wider)
+    # The finger pull pocket & 8 ribs remain centered at X = 0.0 (aligned with rails)
+    # ensuring zero-racking pull force straight down the slide tracks.
+    FACE_W = 91.0
     FACE_H_SLOPE = 136.6
     FACE_T = 4.5
     FACE_R = 5.0
     TILT_DEG = 11.14
+    FACE_OFFSET_X = 5.15 # Shifted +5.15mm towards passenger side
 
-    fp_main = rrect(FACE_W, FACE_H_SLOPE, FACE_R, seg=48).extrude(FACE_T)
+    fp_main = rrect(FACE_W, FACE_H_SLOPE, FACE_R, seg=48).extrude(FACE_T).translate([FACE_OFFSET_X, 0.0, 0.0])
 
     # Dash Bezel Step on BACK (negative local Z, seats into dashboard frame):
-    fp_step = rrect(82.0, 125.0, 3.5, seg=36).extrude(3.0).translate([0.0, 0.0, -3.0])
+    fp_step = rrect(82.0, 125.0, 3.5, seg=36).extrude(3.0).translate([FACE_OFFSET_X, 0.0, -3.0])
 
-    # Recessed finger pull pocket on FRONT (local Z in [2.2, 4.6], Y in [36, 60]):
+    # Recessed finger pull pocket on FRONT (aligned at X=0 with slide rails):
     pocket = rrect(38.0, 24.0, 3.0, seg=24).extrude(2.6).translate([0.0, 48.0, 2.1])
 
-    # Tactile fluted ribs inside pocket on front face:
+    # Tactile fluted ribs inside pocket on front face (aligned at X=0 with slide rails):
     ribs = Manifold()
     for rx in np.linspace(-14.0, 14.0, 8):
         rib = Manifold.cylinder(20.0, 0.9, 0.9, 16).rotate([90, 0, 0]).translate([rx, 48.0, 3.2])
@@ -227,11 +235,13 @@ def generate_true_wedge_drawer():
     cs_web = CrossSection([web_pts])
     web_l = cs_web.extrude(3.0).transform(np.array([[0, 0, 1, -28.5], [1, 0, 0, 0], [0, 1, 0, 0]]))
     web_r = cs_web.extrude(3.0).transform(np.array([[0, 0, 1, 25.5], [1, 0, 0, 0], [0, 1, 0, 0]]))
+    # Extended passenger wing brace:
+    web_r_wide = cs_web.extrude(3.0).transform(np.array([[0, 0, 1, 38.0], [1, 0, 0, 0], [0, 1, 0, 0]]))
 
     # -------------------------------------------------------------------------
     # 5. FINAL UNION & COMPILATION
     # -------------------------------------------------------------------------
-    drawer = hopper + faceplate + hood_open + web_l + web_r
+    drawer = hopper + faceplate + hood_open + web_l + web_r + web_r_wide
     return drawer
 
 def export_all():
